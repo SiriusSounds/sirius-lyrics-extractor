@@ -86,6 +86,10 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .ib:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .clock{font:600 13px/1 Orbitron,sans-serif;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tlbar .gap{flex:1}
+.shift{display:flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid var(--edge)}
+.shift .ib{width:30px;height:30px}
+.shiftLabel{font:600 11px/1 Orbitron,sans-serif;letter-spacing:.05em;color:#bfe7e4;white-space:nowrap}
+.shiftLabel output{color:var(--mint);font-variant-numeric:tabular-nums}
 .zoom{display:flex;align-items:center;gap:6px}
 .zoom input{width:clamp(70px,9vw,140px);height:24px;accent-color:var(--mint)}
 .tlhint{font-size:11px;line-height:1.2;color:var(--dim);margin-top:5px}
@@ -139,7 +143,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#2ee6e6" stroke-width="3.2" stroke-linecap="round"><path d="M4 20h3M10 12v16M16 6v28M22 14v12M28 9v22M34 17v6"/></svg>
     <span class="a">SIRIUS</span><span class="a">LYRICS</span><span class="b">EXTRACTOR</span>
   </h1>
-  <p class="intro">Drop in a song (audio or video) and click EXTRACT. Whisper AI writes timed lyric lines inside your browser; your file is never uploaded. The first run downloads the AI model (40–300 MB, saved for next time). Fix wrong words in the list, play the song and drag the blocks on the timeline to fine-tune timing, then download LRC, SRT or TXT. Clear vocals work best; for vocals buried in loud music, try the Small model.</p>
+  <p class="intro">Drop in a song (audio or video) and click EXTRACT. Whisper AI writes timed lyric lines inside your browser; your file is never uploaded. The first run downloads the AI model (80–600 MB, saved for next time). Fix wrong words in the list, play the song and drag the blocks on the timeline to fine-tune timing, then download LRC, SRT or TXT. Bigger models hear sung words much better; Extra Large is best for full songs.</p>
   <div class="grid">
     <section class="col">
       <div class="panel">
@@ -152,9 +156,9 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         <div class="opts">
           <label for="model">AI model</label>
           <select id="model">
-            <option value="tiny">Tiny · fastest, rough (≈40 MB)</option>
-            <option value="base" selected>Base · fast, good (≈80 MB)</option>
-            <option value="small">Small · slower, most accurate (≈250 MB)</option>
+            <option value="base">Fast · clear vocals only (≈80 MB)</option>
+            <option value="small" selected>Large · more accurate (≈250 MB)</option>
+            <option value="turbo">Extra Large · best for songs (≈600 MB, GPU)</option>
           </select>
           <label for="lang">Language</label>
           <select id="lang"></select>
@@ -198,6 +202,11 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
           <button class="ib play" id="play" type="button" aria-label="Play" title="Play / pause (Space)" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l12-7.5z"/></svg></button>
           <span class="clock" id="clock">0:00.0 / 0:00</span>
           <button class="ib" id="loop" type="button" aria-pressed="false" title="Loop the selected line, to check its timing" aria-label="Loop selected line" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+          <div class="shift" title="Move every line at once">
+            <button class="ib" id="allEarlier" type="button" aria-label="Move all lines 0.05 seconds earlier" title="Move ALL lines 0.05 s earlier" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
+            <span class="shiftLabel">ALL <output id="shiftOut">0.00 s</output></span>
+            <button class="ib" id="allLater" type="button" aria-label="Move all lines 0.05 seconds later" title="Move ALL lines 0.05 s later" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button>
+          </div>
           <span class="gap"></span>
           <div class="zoom">
             <button class="ib" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out (Ctrl + mouse wheel)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -256,6 +265,9 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     return worker;
   }
   getWorker().postMessage({ type: 'probe' });
+  // Remember the visitor's model choice for next time.
+  try { const saved = localStorage.getItem('sle-model'); if (saved && $('model').querySelector(`option[value="${saved}"]`)) $('model').value = saved; } catch {}
+  $('model').addEventListener('change', e => { try { localStorage.setItem('sle-model', e.target.value); } catch {} });
 
   let loadStart = 0, runStart = 0;
   function onWorker(e) {
@@ -264,6 +276,11 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
       case 'probe':
         hasGpu = m.gpu;
         $('engine').textContent = hasGpu ? 'Runs on your device · GPU (WebGPU) ready' : 'Runs on your device · CPU mode (no WebGPU)';
+        if (!hasGpu) {
+          const o = $('model').querySelector('option[value="turbo"]');
+          o.disabled = true; o.textContent = 'Extra Large · needs a graphics card (WebGPU)';
+          if ($('model').value === 'turbo') $('model').value = 'small';
+        }
         break;
       case 'load':
         if (m.stage === 'start') { loadStart = performance.now(); busy('load', '…'); say(`Loading the AI model (${m.device === 'webgpu' ? 'GPU' : 'CPU'})…`); }
@@ -297,7 +314,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         const rate = m.seconds / (m.ms / 1000);
         say(lines.length
           ? `Done: ${lines.length} lines in ${fmtDur(m.ms)} (${rate.toFixed(1)}× real time, ${m.device === 'webgpu' ? 'GPU' : 'CPU'}${m.language ? ', ' + (LANG_NAME[m.language] || m.language) : ''}). Check the words while it plays.`
-          : 'Finished, but no vocals were recognised. Try the Small model or set the language.', !lines.length);
+          : 'Finished, but no vocals were recognised. Try a bigger model or set the language.', !lines.length);
         finish();
         break;
       }
@@ -321,16 +338,20 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     for (const p of parts) { const d = span * p.length / total; lines.push({ start: t, end: t + d, text: p, words: null }); t += d; }
   }
   const JUNK = /^(?:[\s♪♫♬#*.,\-–—_~()\[\]]|music|instrumental)*$/i;
+  const WHISPER_LAG = 0.2;
   function groupWords(words, pieceEnd) {
     for (const w of words) {
       const prev = wordBuf[wordBuf.length - 1];
       const t = w.text.trim();
       if (prev) {
-        const gap = w.start - prev.end;
+        const gap = (w.start - WHISPER_LAG) - prev.end;
         const capital = /^[A-Z]/.test(t) && !/^(I|I'm|I'll|I've|I'd)$/.test(t.replace(/[^\w']/g, ''));
-        if (gap > 0.7 || wordBuf.length >= 12 || (wordBuf.length >= 3 && (/[.!?;:]$/.test(prev.text.trim()) || capital)) || (wordBuf.length >= 5 && /,$/.test(prev.text.trim()))) flushWords();
+        if (gap > 0.7 || wordBuf.length >= 12 || (wordBuf.length >= 2 && (/[.!?;:]$/.test(prev.text.trim()) || capital)) || (wordBuf.length >= 5 && /,$/.test(prev.text.trim()))) flushWords();
       }
-      wordBuf.push({ text: w.text, start: w.start, end: Math.max(w.end, w.start + 0.05) });
+      // Whisper's word times land about 0.2 s after the sound starts (measured 0.11–0.38 s on all
+      // three models), so pull every word earlier by that much.
+      const start = Math.max(0, w.start - WHISPER_LAG);
+      wordBuf.push({ text: w.text, start, end: Math.max(w.end - WHISPER_LAG, start + 0.05) });
     }
   }
   function flushWords() {
@@ -361,7 +382,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     lyricsBox.querySelectorAll('.line').forEach(n => n.remove());
     lyricsBox.insertAdjacentHTML('beforeend', lines.map(lineHTML).join(''));
     $('lineMeta').textContent = lines.length + (lines.length === 1 ? ' line' : ' lines');
-    ['dlLrc', 'dlSrt', 'dlTxt', 'copy'].forEach(id => $(id).disabled = !lines.length);
+    ['dlLrc', 'dlSrt', 'dlTxt', 'copy', 'allEarlier', 'allLater'].forEach(id => $(id).disabled = !lines.length);
     if (follow && running && atBottom) lyricsBox.scrollTop = lyricsBox.scrollHeight;
     if (sel >= lines.length) sel = -1;
     lyricsBox.querySelector(`.line[data-i="${sel}"]`)?.classList.add('sel');
@@ -674,6 +695,24 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   ovc.addEventListener('pointermove', e => ovDrag && ovMove(e));
   ovc.addEventListener('pointerup', () => ovDrag = false);
 
+  // ---------- move every line at once ----------
+  let shiftTotal = 0;
+  function shiftAll(dt) {
+    if (!lines.length) return;
+    dt = Math.max(dt, -Math.min(...lines.map(l => l.start))); // never before 0:00
+    for (const l of lines) {
+      l.start += dt; l.end = (l.end || l.start) + dt;
+      if (l.words) for (const w of l.words) { w.start += dt; w.end += dt; }
+    }
+    shiftTotal += dt;
+    $('shiftOut').textContent = (shiftTotal > 0.004 ? '+' : '') + shiftTotal.toFixed(2) + ' s';
+    lyricsBox.querySelectorAll('.line').forEach(row => { const l = lines[+row.dataset.i], b = row.querySelector('.time'); b.textContent = fmtLrc(l.start); b.setAttribute('aria-label', 'Play from ' + fmtLrc(l.start)); });
+    curLine = -2; highlight(); dirty = true;
+  }
+  const resetShift = () => { shiftTotal = 0; $('shiftOut').textContent = '0.00 s'; };
+  $('allEarlier').addEventListener('click', () => shiftAll(-0.05));
+  $('allLater').addEventListener('click', () => shiftAll(0.05));
+
   // ---------- transport ----------
   const togglePlay = () => { if (!fileUrl) return; media.paused ? media.play().catch(() => {}) : media.pause(); };
   $('play').addEventListener('click', togglePlay);
@@ -784,7 +823,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (running) { worker.postMessage({ type: 'cancel' }); goBtn.disabled = true; say('Stopping after this part…'); return; }
     if (!pcm) return;
     if (lines.length && !confirm('Start over? The current lyric lines will be replaced.')) return;
-    lines = []; wordBuf = []; render();
+    lines = []; wordBuf = []; resetShift(); render();
     running = true;
     goBtn.innerHTML = 'STOP <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     goBtn.classList.add('stop');

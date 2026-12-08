@@ -11,6 +11,7 @@ const MODELS = {
   tiny:  'onnx-community/whisper-tiny_timestamped',
   base:  'onnx-community/whisper-base_timestamped',
   small: 'onnx-community/whisper-small_timestamped',
+  turbo: 'onnx-community/whisper-large-v3-turbo_timestamped', // GPU only
 };
 
 let asr = null, asrKey = '', device = '', cancelled = false;
@@ -25,8 +26,16 @@ async function gpuInfo() {
   } catch { return null; }
 }
 
+// The library looks the encoder up as "encoder_model" when loading but as "model" when sizing the
+// download, so give it under both names (otherwise the progress bar counts the 2.5 GB full encoder).
 function dtypeFor(dev, size, gpu) {
+  const d = dtypeFor0(dev, size, gpu);
+  return { ...d, model: d.encoder_model };
+}
+function dtypeFor0(dev, size, gpu) {
   if (dev === 'wasm') return { encoder_model: 'q8', decoder_model_merged: 'q8' };
+  // Large v3 Turbo: 4-bit weights keep the download near 560–760 MB (full precision would be 3 GB).
+  if (size === 'turbo') return gpu?.f16 ? { encoder_model: 'q4f16', decoder_model_merged: 'q4f16' } : { encoder_model: 'q4', decoder_model_merged: 'q4' };
   // WebGPU: full-precision encoder (fp16 for the bigger model when the GPU supports it), 4-bit decoder.
   const enc = size === 'small' && gpu?.f16 ? 'fp16' : 'fp32';
   return { encoder_model: enc, decoder_model_merged: 'q4' };
@@ -34,7 +43,8 @@ function dtypeFor(dev, size, gpu) {
 
 async function load(size, wantGpu) {
   const gpu = wantGpu ? await gpuInfo() : null;
-  const tries = gpu ? ['webgpu', 'wasm'] : ['wasm'];
+  if (size === 'turbo' && !gpu) throw new Error('The Extra Large model needs a graphics card (WebGPU). Please choose Large.');
+  const tries = size === 'turbo' ? ['webgpu'] : gpu ? ['webgpu', 'wasm'] : ['wasm'];
   for (const dev of tries) {
     const key = size + '|' + dev;
     if (asr && asrKey === key) return;
@@ -162,7 +172,7 @@ async function transcribe({ audio, size, language, words, gpu }) {
 self.onmessage = async e => {
   const m = e.data;
   if (m.type === 'cancel') { cancelled = true; return; }
-  if (m.type === 'probe') { post('probe', { gpu: !!(await gpuInfo()) }); return; }
+  if (m.type === 'probe') { const g = await gpuInfo(); post('probe', { gpu: !!g, f16: !!g?.f16 }); return; }
   if (m.type === 'run') {
     try { await transcribe(m); }
     catch (err) { console.error(err); post('error', { message: String(err?.message || err) }); }
