@@ -75,7 +75,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .vidpanel video{width:100%;height:100%;min-height:0;object-fit:contain;border-radius:10px;background:#000;cursor:pointer}
 /* timeline */
 .tlpanel{padding:8px 12px 10px}
-.tlbar{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.tlbar{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .tlbar h2{margin:0;font:600 clamp(13px,1.05vw,15px)/1.2 Orbitron,sans-serif;letter-spacing:.06em;color:#bfe7e4}
 .ib{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--edge);background:rgba(2,16,20,.7);color:#bfe7e4;cursor:pointer;transition:background .15s,color .15s,box-shadow .2s}
 .ib svg{width:15px;height:15px}
@@ -83,6 +83,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .ib.play{width:38px;height:38px;color:#06201f;background:linear-gradient(90deg,#3df58f,#2ef0e0);box-shadow:0 0 16px rgba(61,245,176,.4)}
 .ib[aria-pressed=true]{color:#06201f;background:linear-gradient(90deg,#3df58f,#2ef0e0);box-shadow:0 0 14px rgba(61,245,176,.45)}
 .ib:disabled{opacity:.4;cursor:not-allowed}
+.ib.del:hover:not(:disabled){color:#fff;background:linear-gradient(90deg,#ff6b6b,#ff8f70);box-shadow:0 0 14px rgba(255,107,107,.5)}
 .ib:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .clock{font:600 13px/1 Orbitron,sans-serif;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tlbar .gap{flex:1}
@@ -91,7 +92,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .shiftLabel{font:600 11px/1 Orbitron,sans-serif;letter-spacing:.05em;color:#bfe7e4;white-space:nowrap}
 .shiftLabel output{color:var(--mint);font-variant-numeric:tabular-nums}
 .zoom{display:flex;align-items:center;gap:6px}
-.zoom input{width:clamp(70px,9vw,140px);height:24px;accent-color:var(--mint)}
+.zoom input{width:clamp(60px,6vw,140px);height:24px;accent-color:var(--mint)}
 .tlhint{font-size:11px;line-height:1.2;color:var(--dim);margin-top:5px}
 .wave{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(110,170,255,.4);background:rgba(2,12,16,.85)}
 #tl{display:block;width:100%;height:clamp(96px,15vh,170px);touch-action:none;outline:none}
@@ -202,6 +203,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
           <button class="ib play" id="play" type="button" aria-label="Play" title="Play / pause (Space)" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l12-7.5z"/></svg></button>
           <span class="clock" id="clock">0:00.0 / 0:00</span>
           <button class="ib" id="loop" type="button" aria-pressed="false" title="Loop the selected line, to check its timing" aria-label="Loop selected line" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+          <button class="ib del" id="delLine" type="button" title="Delete the selected line (Delete key). Ctrl + Z undoes it." aria-label="Delete selected line" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
           <div class="shift" title="Move every line at once">
             <button class="ib" id="allEarlier" type="button" aria-label="Move all lines 0.05 seconds earlier" title="Move ALL lines 0.05 s earlier" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
             <span class="shiftLabel">ALL <output id="shiftOut">0.00 s</output></span>
@@ -216,7 +218,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         </div>
         <div class="wave"><canvas id="tl" tabindex="0" aria-label="Timeline: waveform with lyric blocks. Arrow keys nudge the selected line, Space plays."></canvas></div>
         <canvas id="ov" aria-label="Whole song overview: click to jump"></canvas>
-        <div class="tlhint">Click the waveform to jump there. Drag a lyric block to move it, drag its edges to trim it, double-click to play it. ←/→ nudge the selected line (Shift = bigger steps). Wheel scrolls, Ctrl + wheel zooms.</div>
+        <div class="tlhint">Click the waveform to jump there. Drag a lyric block to move it, drag its edges to trim it, double-click to play it. ←/→ nudge the selected line (Shift = bigger steps), Delete removes it (Ctrl + Z undoes). Wheel scrolls, Ctrl + wheel zooms.</div>
       </div>
     </section>
   </div>
@@ -232,7 +234,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 {
   const $ = id => document.getElementById(id);
   const SR = 16000;
-  const LANGS = [['','Auto-detect'],['en','English'],['es','Spanish'],['fr','French'],['de','German'],['it','Italian'],['pt','Portuguese'],['nl','Dutch'],['sv','Swedish'],['no','Norwegian'],['da','Danish'],['fi','Finnish'],['pl','Polish'],['cs','Czech'],['ro','Romanian'],['hu','Hungarian'],['el','Greek'],['tr','Turkish'],['ru','Russian'],['uk','Ukrainian'],['ar','Arabic'],['he','Hebrew'],['hi','Hindi'],['id','Indonesian'],['ms','Malay'],['tl','Tagalog'],['vi','Vietnamese'],['th','Thai'],['ja','Japanese'],['ko','Korean'],['zh','Chinese'],['sw','Swahili'],['af','Afrikaans'],['ca','Catalan'],['hr','Croatian'],['sr','Serbian'],['sk','Slovak'],['bg','Bulgarian']];
+  const LANGS = [['','Auto-detect (slower)'],['en','English'],['es','Spanish'],['fr','French'],['de','German'],['it','Italian'],['pt','Portuguese'],['nl','Dutch'],['sv','Swedish'],['no','Norwegian'],['da','Danish'],['fi','Finnish'],['pl','Polish'],['cs','Czech'],['ro','Romanian'],['hu','Hungarian'],['el','Greek'],['tr','Turkish'],['ru','Russian'],['uk','Ukrainian'],['ar','Arabic'],['he','Hebrew'],['hi','Hindi'],['id','Indonesian'],['ms','Malay'],['tl','Tagalog'],['vi','Vietnamese'],['th','Thai'],['ja','Japanese'],['ko','Korean'],['zh','Chinese'],['sw','Swahili'],['af','Afrikaans'],['ca','Catalan'],['hr','Croatian'],['sr','Serbian'],['sk','Slovak'],['bg','Bulgarian']];
   const LANG_NAME = Object.fromEntries(LANGS);
   $('lang').innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
 
@@ -386,7 +388,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (follow && running && atBottom) lyricsBox.scrollTop = lyricsBox.scrollHeight;
     if (sel >= lines.length) sel = -1;
     lyricsBox.querySelector(`.line[data-i="${sel}"]`)?.classList.add('sel');
-    $('loop').disabled = sel < 0;
+    $('loop').disabled = $('delLine').disabled = sel < 0;
     curLine = -1; highlight(); dirty = true;
   }
   const rowOf = n => n.closest('.line');
@@ -643,7 +645,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
       const l = lines[i], vs = tw() / pps;
       if (l.start < view || lineEnd(l) > view + vs) { view = l.start - vs * 0.15; clampView(); }
     }
-    $('loop').disabled = !(i >= 0);
+    $('loop').disabled = $('delLine').disabled = !(i >= 0);
     dirty = true;
   }
   const posOf = e => { const r = tlc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -687,6 +689,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault(); selectLine(clamp(sel + (e.key === 'ArrowDown' ? 1 : -1), 0, lines.length - 1)); seek(lines[sel].start);
     } else if (e.key === 'Enter') { e.preventDefault(); seek(lines[sel].start, true); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
   });
   // overview: click or drag to move the visible window
   let ovDrag = false;
@@ -694,6 +697,31 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   ovc.addEventListener('pointerdown', e => { if (!peaks) return; ovDrag = true; ovc.setPointerCapture(e.pointerId); ovMove(e); });
   ovc.addEventListener('pointermove', e => ovDrag && ovMove(e));
   ovc.addEventListener('pointerup', () => ovDrag = false);
+
+  // ---------- delete the selected line (with undo) ----------
+  const undoStack = [];
+  function deleteSelected() {
+    if (sel < 0 || !lines[sel]) return;
+    const i = sel, [gone] = lines.splice(i, 1);
+    undoStack.push({ line: gone, index: i });
+    if (undoStack.length > 50) undoStack.shift();
+    sel = -1; render();
+    if (lines.length) selectLine(Math.min(i, lines.length - 1), true);
+    tlc.focus();
+    say(`Deleted "${gone.text.slice(0, 40)}${gone.text.length > 40 ? '…' : ''}". Press Ctrl + Z to undo.`);
+  }
+  function undoDelete() {
+    const u = undoStack.pop(); if (!u) return false;
+    lines.splice(Math.min(u.index, lines.length), 0, u.line);
+    sel = -1; render(); selectLine(lines.indexOf(u.line), true); tlc.focus();
+    say(`Restored "${u.line.text.slice(0, 40)}${u.line.text.length > 40 ? '…' : ''}".`);
+    return true;
+  }
+  $('delLine').addEventListener('click', deleteSelected);
+  document.addEventListener('keydown', e => {
+    // Ctrl/Cmd + Z brings back the last deleted line (typing boxes keep their own undo).
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.closest('input,textarea,select') && undoStack.length) { e.preventDefault(); undoDelete(); }
+  });
 
   // ---------- move every line at once ----------
   let shiftTotal = 0;
@@ -823,7 +851,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (running) { worker.postMessage({ type: 'cancel' }); goBtn.disabled = true; say('Stopping after this part…'); return; }
     if (!pcm) return;
     if (lines.length && !confirm('Start over? The current lyric lines will be replaced.')) return;
-    lines = []; wordBuf = []; resetShift(); render();
+    lines = []; wordBuf = []; undoStack.length = 0; resetShift(); render();
     running = true;
     goBtn.innerHTML = 'STOP <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     goBtn.classList.add('stop');
