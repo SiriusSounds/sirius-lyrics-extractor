@@ -311,7 +311,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         break;
       case 'finished': {
         flushWords(true);
-        cleanRepeats(); render(true);
+        cleanRepeats(); render(true); fitAll();
         setBar('run', 1, 'Done');
         const rate = m.seconds / (m.ms / 1000);
         say(lines.length
@@ -320,7 +320,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         finish();
         break;
       }
-      case 'cancelled': say('Stopped. The lines found so far are kept.'); flushWords(true); render(); finish(); break;
+      case 'cancelled': say('Stopped. The lines found so far are kept.'); flushWords(true); render(); fitAll(); finish(); break;
       case 'error':
         say('Something went wrong: ' + m.message + (m.message.match(/memory|alloc/i) ? ' Try a smaller model.' : ''), true);
         $('loadBar').classList.remove('busy'); $('runBar').classList.remove('busy');
@@ -488,6 +488,8 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     dur = a.length / SR; ovCache = null;
   }
   const minPps = () => tw() / Math.max(dur, 1);
+  // Zoom all the way out so the whole song is visible from 0:00.
+  function fitAll() { if (!peaks) return; view = 0; setPps(minPps(), 0); userScrollAt = performance.now(); }
   function clampView() { view = clamp(view, 0, Math.max(0, dur - tw() / pps)); }
   function setPps(p, anchorT) {
     const ax = anchorT == null ? tw() / 2 : xOf(anchorT);
@@ -797,7 +799,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     try {
       pcm = await decode(f);
       const secs = pcm.length / SR;
-      buildPeaks(pcm); view = 0; setPps(tw() / 20);
+      buildPeaks(pcm); fitAll();
       ['play', 'zoom', 'zoomIn', 'zoomOut'].forEach(id => $(id).disabled = false);
       highlight();
       $('fileMeta').textContent = `${fmtClock(secs)} · ${fmtMB(f.size)}`;
