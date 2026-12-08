@@ -47,6 +47,8 @@ button.switch{position:relative;flex:none;width:52px;height:28px;padding:0;borde
 button.switch span{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#bfe7e4;transition:transform .2s}
 button.switch[aria-checked=true]{background:linear-gradient(90deg,#3df58f,#2ef0e0);box-shadow:0 0 14px rgba(61,245,176,.5)}
 button.switch[aria-checked=true] span{transform:translateX(24px);background:#fff}
+.trow.off{opacity:.45}
+button.switch:disabled{cursor:not-allowed}
 button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 /* big buttons */
 .btns{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -67,21 +69,38 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 @keyframes slide{from{transform:translateX(-10%)}to{transform:translateX(200%)}}
 .status{min-height:1.3em;font-size:13px;line-height:1.3;color:var(--mint);text-align:center}
 .status.err{color:#ff9d9d}
-/* player */
-.player{display:flex;flex-direction:column;gap:6px}
-.player video{width:100%;max-height:22vh;border-radius:10px;background:#000;display:none}
-.player.vid video{display:block}
-.player audio{width:100%;height:40px;display:block}
-.player.vid audio{display:none}
-.player .none{font-size:13px;color:var(--dim);text-align:center;padding:8px}
-.player.has .none{display:none}
-.player:not(.has) audio{display:none}
+/* video preview (only for video files) */
+.vidpanel{display:none;flex:1;min-height:0;padding:8px}
+.vidpanel.on{display:flex}
+.vidpanel video{width:100%;height:100%;min-height:0;object-fit:contain;border-radius:10px;background:#000;cursor:pointer}
+/* timeline */
+.tlpanel{padding:8px 12px 10px}
+.tlbar{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.tlbar h2{margin:0;font:600 clamp(13px,1.05vw,15px)/1.2 Orbitron,sans-serif;letter-spacing:.06em;color:#bfe7e4}
+.ib{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--edge);background:rgba(2,16,20,.7);color:#bfe7e4;cursor:pointer;transition:background .15s,color .15s,box-shadow .2s}
+.ib svg{width:15px;height:15px}
+.ib:hover:not(:disabled){color:#06201f;background:linear-gradient(90deg,#3df58f,#2ef0e0)}
+.ib.play{width:38px;height:38px;color:#06201f;background:linear-gradient(90deg,#3df58f,#2ef0e0);box-shadow:0 0 16px rgba(61,245,176,.4)}
+.ib[aria-pressed=true]{color:#06201f;background:linear-gradient(90deg,#3df58f,#2ef0e0);box-shadow:0 0 14px rgba(61,245,176,.45)}
+.ib:disabled{opacity:.4;cursor:not-allowed}
+.ib:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.clock{font:600 13px/1 Orbitron,sans-serif;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tlbar .gap{flex:1}
+.zoom{display:flex;align-items:center;gap:6px}
+.zoom input{width:clamp(70px,9vw,140px);height:24px;accent-color:var(--mint)}
+.tlhint{font-size:11px;line-height:1.2;color:var(--dim);margin-top:5px}
+.wave{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(110,170,255,.4);background:rgba(2,12,16,.85)}
+#tl{display:block;width:100%;height:clamp(96px,15vh,170px);touch-action:none;outline:none}
+#tl:focus-visible{box-shadow:inset 0 0 0 2px var(--cyan)}
+#ov{display:block;width:100%;height:16px;margin-top:4px;border-radius:5px;cursor:pointer;touch-action:none;background:rgba(2,12,16,.85)}
 /* lyrics */
 .lyrics{flex:1;min-height:0;overflow-y:auto;padding:6px;border-radius:12px;border:2px solid rgba(110,170,255,.55);background:rgba(2,16,20,.72);box-shadow:0 0 22px rgba(110,170,255,.14);scroll-padding:40%}
 .empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:rgba(160,210,210,.55);font-size:15px}
 .line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:2px 6px;border-radius:8px;transition:background .15s}
 .line:hover{background:rgba(46,230,230,.06)}
 .line.now{background:linear-gradient(90deg,rgba(61,245,176,.22),rgba(46,230,230,.06));box-shadow:inset 3px 0 0 var(--mint)}
+.line.sel{box-shadow:inset 0 0 0 1px rgba(46,230,230,.55)}
+.line.now.sel{box-shadow:inset 3px 0 0 var(--mint),inset 0 0 0 1px rgba(46,230,230,.55)}
 .line.now .txt{color:#fff;text-shadow:0 0 12px rgba(61,245,176,.55)}
 .time{font:600 12px/1 Orbitron,sans-serif;letter-spacing:.03em;color:var(--mint);background:rgba(61,245,176,.1);border:1px solid rgba(61,245,176,.35);border-radius:6px;padding:6px 6px;cursor:pointer;font-variant-numeric:tabular-nums}
 .time:hover{background:rgba(61,245,176,.25)}
@@ -120,7 +139,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#2ee6e6" stroke-width="3.2" stroke-linecap="round"><path d="M4 20h3M10 12v16M16 6v28M22 14v12M28 9v22M34 17v6"/></svg>
     <span class="a">SIRIUS</span><span class="a">LYRICS</span><span class="b">EXTRACTOR</span>
   </h1>
-  <p class="intro">Drop in a song (audio or video) and click EXTRACT. Whisper AI listens to the vocals and writes timed lyric lines, all inside your browser: your file is never uploaded. The first run downloads the AI model (about 40–300 MB, then it is saved for next time). Fix any wrong words in the list, click a time to jump there, then download LRC, SRT or TXT. Clear vocals work best; vocals buried under loud music come out less accurate, so try the Small model for those.</p>
+  <p class="intro">Drop in a song (audio or video) and click EXTRACT. Whisper AI writes timed lyric lines inside your browser; your file is never uploaded. The first run downloads the AI model (40–300 MB, saved for next time). Fix wrong words in the list, play the song and drag the blocks on the timeline to fine-tune timing, then download LRC, SRT or TXT. Clear vocals work best; for vocals buried in loud music, try the Small model.</p>
   <div class="grid">
     <section class="col">
       <div class="panel">
@@ -139,8 +158,10 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
           </select>
           <label for="lang">Language</label>
           <select id="lang"></select>
-          <span class="tl" id="wordsLabel">Word tags</span>
-          <div class="trow"><button type="button" class="switch" id="words" role="switch" aria-checked="false" aria-labelledby="wordsLabel"><span></span></button><span class="hint" id="wordsHint">Off · plain LRC, one time per line</span></div>
+          <span class="tl" id="tcLabel">Timecodes</span>
+          <div class="trow"><button type="button" class="switch" id="tc" role="switch" aria-checked="true" aria-labelledby="tcLabel"><span></span></button><span class="hint" id="tcHint"></span></div>
+          <span class="tl" id="wordsLabel">Timecode every word</span>
+          <div class="trow" id="wordsRow"><button type="button" class="switch" id="words" role="switch" aria-checked="false" aria-labelledby="wordsLabel"><span></span></button><span class="hint" id="wordsHint"></span></div>
         </div>
       </div>
       <div class="btns"><button class="big" id="go" type="button" disabled>EXTRACT
@@ -150,16 +171,14 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
         <div class="prow"><b>Lyrics</b><div class="bar" id="runBar"><i></i></div><output id="runPct">–</output></div>
         <div class="status" id="status" role="status">Choose a song to begin.</div>
       </div>
-      <div class="panel player grow" id="player">
-        <div class="head"><h2>2 · Listen &amp; check</h2><span class="meter" id="clock">0:00 / 0:00</span></div>
-        <video id="video" playsinline></video>
-        <audio id="audio" controls></audio>
-        <div class="none">Your song plays here once loaded. The current line lights up as it plays.</div>
+      <div class="panel vidpanel" id="vidpanel">
+        <video id="video" playsinline title="Click to play or pause"></video>
       </div>
+      <audio id="audio" preload="auto"></audio>
     </section>
     <section class="col">
       <div class="panel grow">
-        <div class="head"><h2>3 · Lyrics</h2><span class="meter" id="lineMeta">0 lines</span></div>
+        <div class="head"><h2>2 · Lyrics</h2><span class="meter" id="lineMeta">0 lines</span></div>
         <div class="lyrics" id="lyrics" aria-label="Timed lyric lines">
           <div class="empty" id="empty">Timed lyric lines appear here as they are found.<br>Click a time to jump there. Type to fix a word. Enter adds a line, Backspace on an empty line removes it.</div>
         </div>
@@ -168,10 +187,27 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
           <div class="exp">
             <button class="sm main" id="dlLrc" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>LRC</button>
             <button class="sm" id="dlSrt" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>SRT</button>
-            <button class="sm" id="dlTxt" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>TXT</button>
-            <button class="sm" id="copy" type="button" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8" y="7" width="12" height="15" rx="2.5"/><path d="M5 17V5a3 3 0 0 1 3-3h8v2H8a1 1 0 0 0-1 1v12z"/></svg>COPY</button>
+            <button class="sm" id="dlTxt" type="button" title="Download a text file with a time code on every line" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>TXT</button>
+            <button class="sm" id="copy" type="button" title="Copy just the words, without time codes" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8" y="7" width="12" height="15" rx="2.5"/><path d="M5 17V5a3 3 0 0 1 3-3h8v2H8a1 1 0 0 0-1 1v12z"/></svg>COPY</button>
           </div>
         </div>
+      </div>
+      <div class="panel tlpanel">
+        <div class="tlbar">
+          <h2>3 · Timeline</h2>
+          <button class="ib play" id="play" type="button" aria-label="Play" title="Play / pause (Space)" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l12-7.5z"/></svg></button>
+          <span class="clock" id="clock">0:00.0 / 0:00</span>
+          <button class="ib" id="loop" type="button" aria-pressed="false" title="Loop the selected line, to check its timing" aria-label="Loop selected line" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+          <span class="gap"></span>
+          <div class="zoom">
+            <button class="ib" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out (Ctrl + mouse wheel)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <input type="range" id="zoom" min="0" max="100" value="40" aria-label="Zoom" disabled>
+            <button class="ib" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in (Ctrl + mouse wheel)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+          </div>
+        </div>
+        <div class="wave"><canvas id="tl" tabindex="0" aria-label="Timeline: waveform with lyric blocks. Arrow keys nudge the selected line, Space plays."></canvas></div>
+        <canvas id="ov" aria-label="Whole song overview: click to jump"></canvas>
+        <div class="tlhint">Click the waveform to jump there. Drag a lyric block to move it, drag its edges to trim it, double-click to play it. ←/→ nudge the selected line (Shift = bigger steps). Wheel scrolls, Ctrl + wheel zooms.</div>
       </div>
     </section>
   </div>
@@ -192,7 +228,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   $('lang').innerHTML = LANGS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
 
   const status = $('status'), lyricsBox = $('lyrics'), empty = $('empty');
-  const audioEl = $('audio'), videoEl = $('video'), player = $('player');
+  const audioEl = $('audio'), videoEl = $('video');
   let media = audioEl;              // the element that is playing
   let file = null, pcm = null, fileUrl = null, baseName = 'lyrics';
   let lines = [];                    // {start, end, text, words:[{text,start,end}]|null}
@@ -327,7 +363,10 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     $('lineMeta').textContent = lines.length + (lines.length === 1 ? ' line' : ' lines');
     ['dlLrc', 'dlSrt', 'dlTxt', 'copy'].forEach(id => $(id).disabled = !lines.length);
     if (follow && running && atBottom) lyricsBox.scrollTop = lyricsBox.scrollHeight;
-    curLine = -1; highlight();
+    if (sel >= lines.length) sel = -1;
+    lyricsBox.querySelector(`.line[data-i="${sel}"]`)?.classList.add('sel');
+    $('loop').disabled = sel < 0;
+    curLine = -1; highlight(); dirty = true;
   }
   const rowOf = n => n.closest('.line');
   function seek(t, play) {
@@ -338,20 +377,23 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   lyricsBox.addEventListener('click', e => {
     const row = rowOf(e.target); if (!row) return;
     const i = +row.dataset.i;
-    if (e.target.closest('.time')) seek(lines[i].start, true);
+    if (e.target.closest('.time')) { selectLine(i, false); seek(lines[i].start, true); }
     else if (e.target.closest('.stamp')) {
-      lines[i].start = media.currentTime || 0; lines[i].words = null;
-      lines.sort((a, b) => a.start - b.start); render();
-    } else if (e.target === row) seek(lines[i].start, false);
+      // Move the whole line so it starts now (its words move with it).
+      const l = lines[i], d = grab(i), now = media.currentTime || 0;
+      setLineTimes(i, now, now + (d.oe - d.os), d.os, d.oe, d.words);
+      const keep = l; lines.sort((a, b) => a.start - b.start); render(); selectLine(lines.indexOf(keep), false);
+    } else if (e.target === row) { selectLine(i, false); seek(lines[i].start, false); }
   });
   // Clicking into a line's text also moves playback to it (without changing play/pause).
   lyricsBox.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('txt') && document.activeElement !== e.target) seek(lines[+rowOf(e.target).dataset.i].start, false);
+    if (e.target.classList.contains('txt') && document.activeElement !== e.target) { const i = +rowOf(e.target).dataset.i; selectLine(i, false); seek(lines[i].start, false); }
   });
   lyricsBox.addEventListener('input', e => {
     if (!e.target.classList.contains('txt')) return;
     const l = lines[+rowOf(e.target).dataset.i];
     l.text = e.target.value; l.words = null; // edited words no longer match their timings
+    dirty = true;
   });
   lyricsBox.addEventListener('keydown', e => {
     if (!e.target.classList.contains('txt')) return;
@@ -379,26 +421,291 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 
   // ---------- playback highlight ----------
   let curLine = -1;
+  const fmtTime = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
   function highlight() {
     const t = media.currentTime || 0;
     let i = -1;
     for (let k = 0; k < lines.length; k++) { if (lines[k].start <= t + 0.05) i = k; else break; }
-    $('clock').textContent = fmtClock(t) + ' / ' + fmtClock(media.duration);
+    $('clock').textContent = fmtTime(t) + ' / ' + fmtClock(dur || media.duration);
     if (i === curLine) return;
+    dirty = true;
     lyricsBox.querySelector('.line.now')?.classList.remove('now');
     curLine = i;
     const row = lyricsBox.querySelector(`.line[data-i="${i}"]`);
     if (row) {
       row.classList.add('now');
-      if (!media.paused && !lyricsBox.contains(document.activeElement)) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (!media.paused && !lyricsBox.contains(document.activeElement)) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }
   for (const el of [audioEl, videoEl]) {
     el.addEventListener('timeupdate', () => el === media && highlight());
-    el.addEventListener('seeked', () => el === media && highlight());
+    el.addEventListener('seeked', () => { if (el === media) { highlight(); dirty = true; } });
     el.addEventListener('loadedmetadata', () => el === media && highlight());
+    el.addEventListener('play', () => { if (el === media) $('playIcon').setAttribute('d', 'M6 5h4v14H6zM14 5h4v14h-4z'); });
+    el.addEventListener('pause', () => { if (el === media) { $('playIcon').setAttribute('d', 'M7 4.5v15l12-7.5z'); dirty = true; } });
   }
-  (function tick() { if (fileUrl && !media.paused) highlight(); requestAnimationFrame(tick); })();
+
+  // ---------- timeline: waveform, lyric blocks, playhead ----------
+  const tlc = $('tl'), ovc = $('ov'), tctx = tlc.getContext('2d'), octx = ovc.getContext('2d');
+  const PR = 200, MAXPPS = 400, LANE = 34, RULER = 16; // peak buckets per second, max zoom (px per s), block lane and ruler heights
+  let peaks = null, peakMax = 1, dur = 0, pps = 50, view = 0, sel = -1, drag = null, dirty = true, userScrollAt = 0, ovCache = null, loopOn = false;
+  const tw = () => tlc.clientWidth;
+  const xOf = t => (t - view) * pps, tOf = x => view + x / pps;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lineEnd = l => Math.max(l.end || 0, l.start + 0.1);
+
+  function buildPeaks(a) {
+    const hop = SR / PR, n = Math.ceil(a.length / hop);
+    peaks = new Float32Array(n); peakMax = 1e-6;
+    for (let i = 0; i < n; i++) {
+      let m = 0; const e = Math.min(a.length, (i + 1) * hop);
+      for (let j = i * hop; j < e; j++) { const v = a[j] < 0 ? -a[j] : a[j]; if (v > m) m = v; }
+      peaks[i] = m; if (m > peakMax) peakMax = m;
+    }
+    dur = a.length / SR; ovCache = null;
+  }
+  const minPps = () => tw() / Math.max(dur, 1);
+  function clampView() { view = clamp(view, 0, Math.max(0, dur - tw() / pps)); }
+  function setPps(p, anchorT) {
+    const ax = anchorT == null ? tw() / 2 : xOf(anchorT);
+    const t = anchorT ?? tOf(tw() / 2);
+    pps = clamp(p, minPps(), MAXPPS);
+    view = t - ax / pps; clampView();
+    const lo = Math.log(minPps()), hi = Math.log(MAXPPS);
+    $('zoom').value = hi > lo ? Math.round((Math.log(pps) - lo) / (hi - lo) * 100) : 0;
+    dirty = true;
+  }
+  $('zoom').addEventListener('input', e => { const lo = Math.log(minPps()), hi = Math.log(MAXPPS); setPps(Math.exp(lo + (hi - lo) * e.target.value / 100), sel >= 0 ? lines[sel]?.start : null); });
+  $('zoomIn').addEventListener('click', () => setPps(pps * 1.7, sel >= 0 ? lines[sel]?.start : null));
+  $('zoomOut').addEventListener('click', () => setPps(pps / 1.7, sel >= 0 ? lines[sel]?.start : null));
+  new ResizeObserver(() => { if (peaks) setPps(pps); ovCache = null; dirty = true; }).observe(tlc);
+
+  function fitCanvas(cv, cx) {
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    return [w, h];
+  }
+  const fmtTick = (t, step) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (step < 1 ? s.toFixed(1).padStart(4, '0') : String(Math.round(s)).padStart(2, '0')); };
+
+  function draw() {
+    dirty = false;
+    const c = tctx, [w, h] = fitCanvas(tlc, c);
+    if (!peaks) {
+      c.fillStyle = 'rgba(160,210,210,.55)'; c.font = '14px "Exo 2", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('Load a song to see its waveform here.', w / 2, h / 2); c.textAlign = 'left';
+      drawOverview(); return;
+    }
+    const now = media.currentTime || 0, top = LANE, bot = h - RULER, mid = (top + bot) / 2, amp = (bot - top) / 2 - 2;
+    c.fillStyle = 'rgba(110,170,255,.07)'; c.fillRect(0, 0, w, LANE);
+    const vis = [];
+    for (let i = 0; i < lines.length; i++) {
+      const x0 = xOf(lines[i].start), x1 = xOf(lineEnd(lines[i]));
+      if (x1 >= -2 && x0 <= w + 2) vis.push([i, x0, x1]);
+    }
+    // where each line sits over the waveform
+    for (const [i, x0, x1] of vis) {
+      c.fillStyle = i === curLine ? 'rgba(61,245,176,.11)' : i === sel ? 'rgba(46,230,230,.10)' : 'rgba(150,200,255,.05)';
+      c.fillRect(x0, top, x1 - x0, bot - top);
+    }
+    // waveform: bright where already played
+    const playedX = xOf(now);
+    for (let x = 0; x < w; x++) {
+      const i0 = Math.floor(tOf(x) * PR), i1 = Math.max(i0 + 1, Math.floor(tOf(x + 1) * PR));
+      if (i0 >= peaks.length) break;
+      let m = 0; for (let i = Math.max(0, i0); i < i1 && i < peaks.length; i++) if (peaks[i] > m) m = peaks[i];
+      const hh = Math.max(0.5, Math.sqrt(m / peakMax) * amp);
+      c.fillStyle = x < playedX ? '#3df5b0' : 'rgba(46,230,230,.42)';
+      c.fillRect(x, mid - hh, 1, hh * 2);
+    }
+    // line start markers and word marks
+    c.font = '11px "Exo 2", sans-serif'; c.textBaseline = 'top';
+    for (const [i, x0] of vis) {
+      const l = lines[i];
+      c.fillStyle = i === sel ? '#2ee6e6' : 'rgba(61,245,176,.75)'; c.fillRect(Math.round(x0), top, 1.5, bot - top);
+      if (l.words && pps >= 30) {
+        for (let k = 0; k < l.words.length; k++) {
+          const wd = l.words[k], wx = xOf(wd.start), nx = k + 1 < l.words.length ? xOf(l.words[k + 1].start) : xOf(lineEnd(l));
+          if (wx > w || nx < 0) continue;
+          c.fillStyle = 'rgba(207,238,253,.55)'; c.fillRect(Math.round(wx), top, 1, 7);
+          if (c.measureText(wd.text).width + 6 < nx - wx) { c.fillStyle = 'rgba(207,238,253,.85)'; c.fillText(wd.text, wx + 3, top + 3); }
+        }
+      }
+    }
+    // lyric blocks in the lane
+    c.font = '600 12px "Exo 2", sans-serif'; c.textBaseline = 'middle';
+    for (const [i, x0, x1] of vis) {
+      const l = lines[i], bw = Math.max(3, x1 - x0), cur = i === curLine, s = i === sel;
+      c.beginPath(); c.roundRect(x0 + .5, 4.5, bw - 1, LANE - 9, 6);
+      c.fillStyle = cur ? 'rgba(61,245,176,.85)' : s ? 'rgba(46,230,230,.38)' : 'rgba(110,170,255,.26)'; c.fill();
+      c.lineWidth = s ? 2 : 1; c.strokeStyle = s ? '#2ee6e6' : cur ? '#3df5b0' : 'rgba(160,210,255,.6)'; c.stroke();
+      if (bw > 18) { c.save(); c.beginPath(); c.rect(x0 + 5, 4, bw - 10, LANE - 8); c.clip(); c.fillStyle = cur ? '#06201f' : '#e6f6ff'; c.fillText(l.text, x0 + 8, LANE / 2); c.restore(); }
+      if (s && bw > 12) { c.fillStyle = '#fff'; c.fillRect(x0 + 2, 11, 2, LANE - 22); c.fillRect(x0 + bw - 4, 11, 2, LANE - 22); }
+    }
+    // ruler
+    const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120].find(s => s * pps >= 64) || 120;
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, bot, w, RULER);
+    c.font = '600 10px Orbitron, sans-serif'; c.textBaseline = 'middle';
+    for (let k = Math.floor(view / step); k * step <= tOf(w); k++) {
+      const t = k * step, x = Math.round(xOf(t)) + .5;
+      c.fillStyle = 'rgba(160,210,210,.5)'; c.fillRect(x, bot, 1, 5);
+      c.fillStyle = 'rgba(160,210,210,.85)'; c.fillText(fmtTick(t, step), x + 3, bot + RULER / 2 + 1);
+    }
+    // playhead
+    if (playedX >= -1 && playedX <= w + 1) {
+      c.fillStyle = '#ffffff'; c.shadowColor = 'rgba(61,245,176,.9)'; c.shadowBlur = 8;
+      c.fillRect(Math.round(playedX) - 1, 0, 2, h);
+      c.beginPath(); c.moveTo(playedX - 6, 0); c.lineTo(playedX + 6, 0); c.lineTo(playedX, 8); c.fill();
+      c.shadowBlur = 0;
+    }
+    drawOverview();
+  }
+
+  function drawOverview() {
+    const c = octx, [w, h] = fitCanvas(ovc, c);
+    if (!peaks) return;
+    if (!ovCache || ovCache.width !== Math.round(w * (devicePixelRatio || 1))) {
+      ovCache = document.createElement('canvas'); ovCache.width = Math.round(w * (devicePixelRatio || 1)); ovCache.height = Math.round(h * (devicePixelRatio || 1));
+      const o = ovCache.getContext('2d'); o.scale(devicePixelRatio || 1, devicePixelRatio || 1); o.fillStyle = 'rgba(46,230,230,.4)';
+      const per = peaks.length / w;
+      for (let x = 0; x < w; x++) {
+        let m = 0; for (let i = Math.floor(x * per); i < Math.floor((x + 1) * per); i++) if (peaks[i] > m) m = peaks[i];
+        const hh = Math.max(0.5, Math.sqrt(m / peakMax) * (h / 2 - 1)); o.fillRect(x, h / 2 - hh, 1, hh * 2);
+      }
+    }
+    c.drawImage(ovCache, 0, 0, w, h);
+    c.fillStyle = 'rgba(160,210,255,.8)';
+    for (const l of lines) c.fillRect(l.start / dur * w, h - 3, Math.max(1, (lineEnd(l) - l.start) / dur * w - 1), 3);
+    const vx = view / dur * w, vw = Math.min(w, tw() / pps / dur * w);
+    c.fillStyle = 'rgba(61,245,176,.14)'; c.fillRect(vx, 0, vw, h);
+    c.strokeStyle = 'rgba(61,245,176,.9)'; c.lineWidth = 1; c.strokeRect(vx + .5, .5, Math.max(2, vw - 1), h - 1);
+    c.fillStyle = '#fff'; c.fillRect((media.currentTime || 0) / dur * w, 0, 1.5, h);
+  }
+
+  // ---------- timeline editing ----------
+  function hit(x, y) {
+    if (y > LANE) return null;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const x0 = xOf(lines[i].start), x1 = xOf(lineEnd(lines[i])), edge = Math.min(7, (x1 - x0) / 3);
+      if (x < x0 - 5 || x > x1 + 5) continue;
+      if (Math.abs(x - x0) <= Math.max(edge, 3)) return { i, mode: 'start' };
+      if (Math.abs(x - x1) <= Math.max(edge, 3)) return { i, mode: 'end' };
+      if (x >= x0 && x <= x1) return { i, mode: 'move' };
+    }
+    return null;
+  }
+  function bounds(i, os, oe) {
+    const p = lines[i - 1], n = lines[i + 1];
+    return { lo: p ? Math.min(lineEnd(p), os) : 0, hi: n ? Math.max(n.start, oe) : Math.max(dur, oe) };
+  }
+  // Move or stretch a line; word timings move and stretch with it.
+  function setLineTimes(i, ns, ne, os, oe, words) {
+    const l = lines[i]; l.start = ns; l.end = ne;
+    if (words) { const k = (ne - ns) / (oe - os); l.words = words.map(w => ({ text: w.text, start: ns + (w.start - os) * k, end: ns + (w.end - os) * k })); }
+    const btn = lyricsBox.querySelector(`.line[data-i="${i}"] .time`);
+    if (btn) { btn.textContent = fmtLrc(ns); btn.setAttribute('aria-label', 'Play from ' + fmtLrc(ns)); }
+    curLine = -2; highlight(); dirty = true;
+  }
+  function applyDrag(d, dt) {
+    const { lo, hi } = bounds(d.i, d.os, d.oe);
+    if (d.mode === 'move') { const s = clamp(dt, lo - d.os, hi - d.oe); setLineTimes(d.i, d.os + s, d.oe + s, d.os, d.oe, d.words); }
+    else if (d.mode === 'start') setLineTimes(d.i, clamp(d.os + dt, lo, d.oe - 0.1), d.oe, d.os, d.oe, d.words);
+    else setLineTimes(d.i, d.os, clamp(d.oe + dt, d.os + 0.1, hi), d.os, d.oe, d.words);
+  }
+  const grab = i => { const l = lines[i]; return { i, os: l.start, oe: lineEnd(l), words: l.words && l.words.map(w => ({ ...w })) }; };
+  function selectLine(i, reveal) {
+    sel = i;
+    lyricsBox.querySelector('.line.sel')?.classList.remove('sel');
+    const row = lyricsBox.querySelector(`.line[data-i="${i}"]`);
+    if (row) { row.classList.add('sel'); if (reveal !== false) row.scrollIntoView({ block: 'nearest' }); }
+    if (i >= 0 && peaks) {
+      const l = lines[i], vs = tw() / pps;
+      if (l.start < view || lineEnd(l) > view + vs) { view = l.start - vs * 0.15; clampView(); }
+    }
+    $('loop').disabled = !(i >= 0);
+    dirty = true;
+  }
+  const posOf = e => { const r = tlc.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  tlc.addEventListener('pointerdown', e => {
+    if (!peaks || e.button > 0) return;
+    const [x, y] = posOf(e), h = hit(x, y);
+    if (h) { selectLine(h.i, true); drag = { ...grab(h.i), mode: h.mode, x0: x, moved: false }; }
+    else { drag = { mode: 'seek' }; seek(clamp(tOf(x), 0, dur)); }
+    tlc.setPointerCapture(e.pointerId); dirty = true;
+  });
+  tlc.addEventListener('pointermove', e => {
+    if (!peaks) return;
+    const [x, y] = posOf(e);
+    if (!drag) { const h = hit(x, y); tlc.style.cursor = !h ? 'text' : h.mode === 'move' ? 'grab' : 'ew-resize'; return; }
+    if (drag.mode === 'seek') { seek(clamp(tOf(x), 0, dur)); return; }
+    if (Math.abs(x - drag.x0) > 2) drag.moved = true;
+    if (drag.moved) { tlc.style.cursor = drag.mode === 'move' ? 'grabbing' : 'ew-resize'; applyDrag(drag, (x - drag.x0) / pps); }
+  });
+  const endDrag = () => {
+    if (drag && drag.mode !== 'seek' && !drag.moved) seek(lines[drag.i].start);
+    drag = null; dirty = true;
+  };
+  tlc.addEventListener('pointerup', endDrag);
+  tlc.addEventListener('pointercancel', endDrag);
+  tlc.addEventListener('dblclick', e => { const [x, y] = posOf(e), h = hit(x, y); if (h) seek(lines[h.i].start, true); });
+  tlc.addEventListener('wheel', e => {
+    if (!peaks) return;
+    e.preventDefault();
+    const [x] = posOf(e);
+    if (e.ctrlKey || e.metaKey) setPps(pps * Math.exp(-e.deltaY * 0.0015), tOf(x));
+    else { view += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / pps; clampView(); }
+    userScrollAt = performance.now(); dirty = true;
+  }, { passive: false });
+  tlc.addEventListener('keydown', e => {
+    if (sel < 0 || !lines[sel]) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const d = grab(sel); d.mode = 'move';
+      applyDrag(d, (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 0.5 : 0.05));
+      selectLine(sel, true);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault(); selectLine(clamp(sel + (e.key === 'ArrowDown' ? 1 : -1), 0, lines.length - 1)); seek(lines[sel].start);
+    } else if (e.key === 'Enter') { e.preventDefault(); seek(lines[sel].start, true); }
+  });
+  // overview: click or drag to move the visible window
+  let ovDrag = false;
+  const ovMove = e => { const r = ovc.getBoundingClientRect(); view = (e.clientX - r.left) / r.width * dur - tw() / pps / 2; clampView(); userScrollAt = performance.now(); dirty = true; };
+  ovc.addEventListener('pointerdown', e => { if (!peaks) return; ovDrag = true; ovc.setPointerCapture(e.pointerId); ovMove(e); });
+  ovc.addEventListener('pointermove', e => ovDrag && ovMove(e));
+  ovc.addEventListener('pointerup', () => ovDrag = false);
+
+  // ---------- transport ----------
+  const togglePlay = () => { if (!fileUrl) return; media.paused ? media.play().catch(() => {}) : media.pause(); };
+  $('play').addEventListener('click', togglePlay);
+  videoEl.addEventListener('click', togglePlay);
+  $('loop').addEventListener('click', () => {
+    loopOn = !loopOn; $('loop').setAttribute('aria-pressed', loopOn);
+    if (loopOn && sel >= 0) seek(lines[sel].start, true);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !e.target.closest('input,textarea,select,button,a') && fileUrl) { e.preventDefault(); togglePlay(); }
+  });
+
+  function loopCheck() {
+    const t = media.currentTime;
+    if (loopOn && sel >= 0 && lines[sel] && !media.paused && (t >= lineEnd(lines[sel]) || t < lines[sel].start - 0.25)) media.currentTime = lines[sel].start;
+  }
+  audioEl.addEventListener('timeupdate', loopCheck);
+  videoEl.addEventListener('timeupdate', loopCheck);
+  (function tick() {
+    if (fileUrl && !media.paused) {
+      const t = media.currentTime;
+      loopCheck();
+      highlight();
+      if (peaks && !drag && performance.now() - userScrollAt > 1500) {
+        const vs = tw() / pps;
+        if (t > view + vs * 0.92 || t < view) { view = t - vs * 0.08; clampView(); }
+      }
+      dirty = true;
+    }
+    if (dirty) draw();
+    requestAnimationFrame(tick);
+  })();
 
   // ---------- loading a file ----------
   async function useFile(f) {
@@ -414,15 +721,18 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     const isVideo = /^video\//.test(f.type) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name);
     audioEl.pause(); videoEl.pause();
     media = isVideo ? videoEl : audioEl;
-    videoEl.controls = isVideo;
     (isVideo ? audioEl : videoEl).removeAttribute('src');
     media.src = fileUrl;
-    player.classList.add('has'); player.classList.toggle('vid', isVideo);
+    $('vidpanel').classList.toggle('on', isVideo);
     $('go').disabled = true;
+    peaks = null; sel = -1; loopOn = false; $('loop').setAttribute('aria-pressed', 'false'); dirty = true;
     say('Reading the audio…');
     try {
       pcm = await decode(f);
       const secs = pcm.length / SR;
+      buildPeaks(pcm); view = 0; setPps(tw() / 20);
+      ['play', 'zoom', 'zoomIn', 'zoomOut'].forEach(id => $(id).disabled = false);
+      highlight();
       $('fileMeta').textContent = `${fmtClock(secs)} · ${fmtMB(f.size)}`;
       $('go').disabled = false;
       say(`Ready: ${fmtClock(secs)} of audio. Click EXTRACT.`);
@@ -454,12 +764,19 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   window.addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) useFile(e.dataTransfer.files[0]); });
 
   // ---------- settings ----------
-  const wordsBtn = $('words');
-  wordsBtn.addEventListener('click', () => {
-    const on = wordsBtn.getAttribute('aria-checked') !== 'true';
-    wordsBtn.setAttribute('aria-checked', on);
-    $('wordsHint').textContent = on ? 'On · LRC gets a time for every word' : 'Off · plain LRC, one time per line';
-  });
+  const tcBtn = $('tc'), wordsBtn = $('words');
+  const isOn = b => b.getAttribute('aria-checked') === 'true';
+  const tcOn = () => isOn(tcBtn), wordOn = () => tcOn() && isOn(wordsBtn);
+  function syncSwitches() {
+    $('tcHint').textContent = tcOn() ? 'On · every export is timed' : 'Off · words only, no times';
+    wordsBtn.disabled = !tcOn();
+    $('wordsRow').classList.toggle('off', !tcOn());
+    $('wordsHint').textContent = !tcOn() ? 'Needs Timecodes on' : isOn(wordsBtn) ? 'On · a time on each word' : 'Off · one time per line';
+    $('dlTxt').title = tcOn() ? 'Download a text file with time codes' : 'Download a text file with just the words';
+    $('copy').title = tcOn() ? 'Copy the lyrics with time codes' : 'Copy just the words';
+  }
+  for (const b of [tcBtn, wordsBtn]) b.addEventListener('click', () => { b.setAttribute('aria-checked', !isOn(b)); syncSwitches(); });
+  syncSwitches();
 
   // ---------- run ----------
   const goBtn = $('go');
@@ -487,19 +804,23 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (next) end = Math.min(end, next.start);
     return Math.max(end, l.start + 0.3);
   });
+  // Timecodes off → every format is just the words. Every-word on → each word gets <mm:ss.xx>.
+  const toPlain = () => lines.map(l => l.text.trim()).filter(Boolean).join('\n') + '\n';
+  const wordText = l => l.words.map(w => `<${fmtLrc(w.start)}>${w.text}`).join(' ') + ` <${fmtLrc(l.end)}>`;
+  const timedText = l => wordOn() && l.words ? wordText(l) : l.text.trim();
   function toLRC() {
+    if (!tcOn()) return toPlain();
     const head = [`[ti:${baseName}]`, '[re:Sirius Lyrics Extractor · siriussounds.net]', ''];
-    const wordTags = wordsBtn.getAttribute('aria-checked') === 'true';
-    const body = lines.filter(l => l.text.trim()).map(l => wordTags && l.words
-      ? `[${fmtLrc(l.start)}]` + l.words.map(w => `<${fmtLrc(w.start)}>${w.text}`).join(' ') + ` <${fmtLrc(l.end)}>`
-      : `[${fmtLrc(l.start)}]${l.text.trim()}`);
+    const body = lines.filter(l => l.text.trim()).map(l => `[${fmtLrc(l.start)}]` + timedText(l));
     return head.concat(body).join('\n') + '\n';
   }
   function toSRT() {
+    if (!tcOn()) return toPlain();
+    // SRT stays one time per line: video players would show word tags as text.
     const e = ends(); let n = 0;
     return lines.map((l, i) => l.text.trim() ? `${++n}\n${fmtSrt(l.start)} --> ${fmtSrt(e[i])}\n${l.text.trim()}\n` : '').filter(Boolean).join('\n');
   }
-  const toTXT = () => lines.map(l => l.text.trim()).filter(Boolean).join('\n') + '\n';
+  const toTXT = () => !tcOn() ? toPlain() : lines.filter(l => l.text.trim()).map(l => `[${fmtLrc(l.start)}] ${timedText(l)}`).join('\n') + '\n';
   function download(text, ext, type) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
@@ -515,11 +836,11 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     const text = toTXT();
     try { await navigator.clipboard.writeText(text); }
     catch { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
-    say('Lyrics copied to the clipboard.');
+    say(tcOn() ? 'Lyrics copied with time codes.' : 'Lyrics copied (words only, no time codes).');
   });
   window.addEventListener('beforeunload', e => { if (running) { e.preventDefault(); e.returnValue = ''; } });
   // for testing
-  window.__sle = { get lines() { return lines; }, toLRC, toSRT, toTXT, useFile };
+  window.__sle = { get lines() { return lines; }, toLRC, toSRT, toTXT, toPlain, useFile };
 }
 </script>
 </body>
