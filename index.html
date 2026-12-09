@@ -115,6 +115,11 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .line:hover .stamp,.line:focus-within .stamp{opacity:1}
 .stamp:hover{color:var(--mint);border-color:var(--edge)}
 .stamp svg{width:16px;height:16px}
+.wds{grid-column:2/4;display:flex;flex-wrap:wrap;gap:3px 4px;padding:0 2px 5px}
+.wd{display:inline-flex;align-items:baseline;gap:4px;border:1px solid rgba(46,230,230,.16);background:rgba(46,230,230,.05);border-radius:5px;padding:2px 6px;cursor:pointer;color:var(--ice);font:13px/1.2 "Exo 2",sans-serif}
+.wd b{font:600 9.5px/1 Orbitron,sans-serif;color:var(--mint);opacity:.8;font-variant-numeric:tabular-nums}
+.wd:hover{background:rgba(61,245,176,.16)}
+.wd.on{background:rgba(61,245,176,.3);border-color:var(--mint);color:#fff}
 .tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
 .tools .meter{font-size:12px}
 .exp{display:flex;gap:8px;flex-wrap:wrap}
@@ -376,7 +381,17 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   // ---------- lyric list ----------
   function lineHTML(l, i) {
     const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    return `<div class="line" data-i="${i}"><button type="button" class="time" title="Play from here" aria-label="Play from ${fmtLrc(l.start)}">${fmtLrc(l.start)}</button><input class="txt" value="${esc(l.text)}" spellcheck="true" aria-label="Line ${i + 1}"><button type="button" class="stamp" title="Set this line's time to the current playback time" aria-label="Set time of line ${i + 1} to now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></button></div>`;
+    return `<div class="line" data-i="${i}"><button type="button" class="time" title="Play from here" aria-label="Play from ${fmtLrc(l.start)}">${fmtLrc(l.start)}</button><input class="txt" value="${esc(l.text)}" spellcheck="true" aria-label="Line ${i + 1}"><button type="button" class="stamp" title="Set this line's time to the current playback time" aria-label="Set time of line ${i + 1} to now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></button>${wordOn() ? `<div class="wds">${wordsHTML(i)}</div>` : ''}</div>`;
+  }
+  // Word chips under a line (when "Timecode every word" is on): time + word, click to play from it.
+  function endOf(i) { const l = lines[i], n = lines[i + 1]; let e = l.end > l.start ? l.end : l.start + 3; if (n) e = Math.min(e, n.start); return Math.max(e, l.start + 0.3); }
+  function wordsHTML(i) {
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return wordsOf(lines[i], endOf(i)).map((w, k) => `<span class="wd" data-k="${k}" data-t="${w.start}" title="Play from this word"><b>${fmtLrc(w.start)}</b>${esc(w.text)}</span>`).join('');
+  }
+  function refreshWords(i) {
+    const box = lyricsBox.querySelector(`.line[data-i="${i}"] .wds`);
+    if (box) { box.innerHTML = wordsHTML(i); curWord = null; }
   }
   function render(follow) {
     const atBottom = lyricsBox.scrollHeight - lyricsBox.scrollTop - lyricsBox.clientHeight < 40;
@@ -398,6 +413,8 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (play) media.play().catch(() => {});
   }
   lyricsBox.addEventListener('click', e => {
+    const wd = e.target.closest('.wd');
+    if (wd) { const i = +rowOf(wd).dataset.i; selectLine(i, false); seek(+wd.dataset.t, true); return; }
     const row = rowOf(e.target); if (!row) return;
     const i = +row.dataset.i;
     if (e.target.closest('.time')) { selectLine(i, false); seek(lines[i].start, true); }
@@ -415,7 +432,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   lyricsBox.addEventListener('input', e => {
     if (!e.target.classList.contains('txt')) return;
     const l = lines[+rowOf(e.target).dataset.i];
-    l.text = e.target.value; l.words = rewords(l.words, l.text, l.start, lineEnd(l));
+    l.text = e.target.value; l.words = rewords(l.words, l.text, l.start, lineEnd(l)); refreshWords(+rowOf(e.target).dataset.i);
     dirty = true;
   });
   lyricsBox.addEventListener('keydown', e => {
@@ -452,13 +469,16 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
   }
 
   // ---------- playback highlight ----------
-  let curLine = -1;
+  let curLine = -1, curWord = null;
   const fmtTime = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(1).padStart(4, '0'); };
   function highlight() {
     const t = media.currentTime || 0;
     let i = -1;
     for (let k = 0; k < lines.length; k++) { if (lines[k].start <= t + 0.05) i = k; else break; }
     $('clock').textContent = fmtTime(t) + ' / ' + fmtClock(dur || media.duration);
+    let wEl = null;
+    if (i >= 0) for (const c of lyricsBox.querySelectorAll(`.line[data-i="${i}"] .wd`)) { if (+c.dataset.t <= t + 0.05) wEl = c; else break; }
+    if (wEl !== curWord) { curWord?.classList.remove('on'); wEl?.classList.add('on'); curWord = wEl; }
     if (i === curLine) return;
     dirty = true;
     lyricsBox.querySelector('.line.now')?.classList.remove('now');
@@ -663,6 +683,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     if (words) { const k = (ne - ns) / (oe - os); l.words = words.map(w => ({ text: w.text, start: ns + (w.start - os) * k, end: ns + (w.end - os) * k })); }
     const btn = lyricsBox.querySelector(`.line[data-i="${i}"] .time`);
     if (btn) { btn.textContent = fmtLrc(ns); btn.setAttribute('aria-label', 'Play from ' + fmtLrc(ns)); }
+    refreshWords(i); if (i > 0) refreshWords(i - 1);
     curLine = -2; highlight(); dirty = true;
   }
   function applyDrag(d, dt) {
@@ -770,7 +791,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     }
     shiftTotal += dt;
     $('shiftOut').textContent = (shiftTotal > 0.004 ? '+' : '') + shiftTotal.toFixed(2) + ' s';
-    lyricsBox.querySelectorAll('.line').forEach(row => { const l = lines[+row.dataset.i], b = row.querySelector('.time'); b.textContent = fmtLrc(l.start); b.setAttribute('aria-label', 'Play from ' + fmtLrc(l.start)); });
+    lyricsBox.querySelectorAll('.line').forEach(row => { const l = lines[+row.dataset.i], b = row.querySelector('.time'); b.textContent = fmtLrc(l.start); b.setAttribute('aria-label', 'Play from ' + fmtLrc(l.start)); refreshWords(+row.dataset.i); });
     curLine = -2; highlight(); dirty = true;
   }
   const resetShift = () => { shiftTotal = 0; $('shiftOut').textContent = '0.00 s'; };
@@ -878,7 +899,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     $('dlTxt').title = tcOn() ? 'Download a text file with time codes' : 'Download a text file with just the words';
     $('copy').title = tcOn() ? 'Copy the lyrics with time codes' : 'Copy just the words';
   }
-  for (const b of [tcBtn, wordsBtn]) b.addEventListener('click', () => { b.setAttribute('aria-checked', !isOn(b)); syncSwitches(); });
+  for (const b of [tcBtn, wordsBtn]) b.addEventListener('click', () => { b.setAttribute('aria-checked', !isOn(b)); syncSwitches(); if (lines.length) render(); });
   syncSwitches();
 
   // ---------- run ----------
@@ -926,7 +947,7 @@ button.switch:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
     const e = ends(); let n = 0;
     return lines.map((l, i) => l.text.trim() ? `${++n}\n${fmtSrt(l.start)} --> ${fmtSrt(e[i])}\n${l.text.trim()}\n` : '').filter(Boolean).join('\n');
   }
-  const toTXT = () => { if (!tcOn()) return toPlain(); const e = ends(); return lines.map((l, i) => l.text.trim() ? `[${fmtLrc(l.start)}] ${timedText(l, e[i])}` : null).filter(Boolean).join('\n') + '\n'; };
+  const toTXT = () => { if (!tcOn()) return toPlain(); const e = ends(); return lines.map((l, i) => l.text.trim() ? (wordOn() ? timedText(l, e[i]) : `[${fmtLrc(l.start)}] ${timedText(l, e[i])}`) : null).filter(Boolean).join('\n') + '\n'; };
   function download(text, ext, type) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
